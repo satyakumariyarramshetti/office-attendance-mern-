@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import "./AttendanceSheet.css";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { toPng } from "html-to-image";
 import XLSX from "xlsx-js-style";
 import { FaEdit, FaSave, FaTimes } from "react-icons/fa";
 import { calculateWorkingDays } from "../utils/workingDays";
@@ -44,7 +45,7 @@ const minutesToHoursMinutes = (totalMinutes) => {
   const minutes = Math.round(totalMinutes % 60);
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 };
-
+const ROWS_PER_IMAGE = 40;
 const AttendanceSheet = () => {
   const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
   const navigate = useNavigate();
@@ -54,6 +55,10 @@ const AttendanceSheet = () => {
   const [festivalHolidays, setFestivalHolidays] = useState([]);
   const [staffRecords, setStaffRecords] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEmployees, setSelectedEmployees] = useState([]); // selected IDs
+  const [employeeDropdownOpen, setEmployeeDropdownOpen] = useState(false);
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const employeeDropdownRef = useRef(null);
   const [selectedDate, setSelectedDate] = useState(""); // Specific Date Selection
   const [punchFilter, setPunchFilter] = useState("all");
   const [includeToday, setIncludeToday] = useState(false);
@@ -69,16 +74,16 @@ const AttendanceSheet = () => {
   const [holidayData, setHolidayData] = useState({ date: "", name: "" });
   const [grossHoursLimit, setGrossHoursLimit] = useState("6");
   const [leaveColor, setLeaveColor] = useState(
-  () => localStorage.getItem("exportLeaveColor") || "#26015b",
-);
-const [missingColor, setMissingColor] = useState(
-  () => localStorage.getItem("exportMissingColor") || "#da0202",
-);
+    () => localStorage.getItem("exportLeaveColor") || "#26015b",
+  );
+  const [missingColor, setMissingColor] = useState(
+    () => localStorage.getItem("exportMissingColor") || "#da0202",
+  );
 
-useEffect(() => {
-  localStorage.setItem("exportLeaveColor", leaveColor);
-  localStorage.setItem("exportMissingColor", missingColor);
-}, [leaveColor, missingColor]);
+  useEffect(() => {
+    localStorage.setItem("exportLeaveColor", leaveColor);
+    localStorage.setItem("exportMissingColor", missingColor);
+  }, [leaveColor, missingColor]);
   const [isGrossHoursFilterActive, setIsGrossHoursFilterActive] =
     useState(false);
   const [editingRecordKey, setEditingRecordKey] = useState(null);
@@ -86,12 +91,15 @@ useEffect(() => {
   const [savingRecordKey, setSavingRecordKey] = useState(null);
   const [historyStatus, setHistoryStatus] = useState("loading"); // loading | done | failed
   const [visibleCount, setVisibleCount] = useState(50);  // --- Auth Check ---
+  const [imageExporting, setImageExporting] = useState(false);
+  const imageChunkRefs = useRef([]);
+
   useEffect(() => {
     const isAuthenticated = localStorage.getItem("adminToken");
     if (!isAuthenticated) navigate("/admin-login");
   }, [navigate]);
 
-   useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
     const getJson = async (url) => {
@@ -250,10 +258,10 @@ useEffect(() => {
 
         return hasRecord
           ? previousRecords.map((item) =>
-              getRecordKey(item) === recordKey
-                ? { ...item, ...response.data }
-                : item,
-            )
+            getRecordKey(item) === recordKey
+              ? { ...item, ...response.data }
+              : item,
+          )
           : [...previousRecords, response.data];
       });
       setEditingRecordKey(null);
@@ -674,13 +682,20 @@ useEffect(() => {
         combinedFilterMatch = grossCategoryMatch;
       }
 
+      // Multiple employees selection (empty ante andaru)
+      const employeeMatch =
+        selectedEmployees.length === 0 ||
+        selectedEmployees.includes(String(record.id || "").trim());
+
       return (
         monthMatch &&
         yearMatch &&
         datePickerMatch &&
         (idMatch || nameMatch) &&
+        employeeMatch &&
         combinedFilterMatch
       );
+
     });
   }, [
     records,
@@ -694,6 +709,7 @@ useEffect(() => {
     grossHoursLimit,
     isGrossHoursFilterActive,
     selectedCategory,
+    selectedEmployees,
   ]);
   // Filters maarinappudu malli first 50 nunchi start
   useEffect(() => {
@@ -708,6 +724,7 @@ useEffect(() => {
     isGrossHoursFilterActive,
     grossHoursLimit,
     selectedCategory,
+    selectedEmployees,
   ]);
 
   // Migatha rows ni konchem konchem ga add cheyyadam
@@ -755,10 +772,10 @@ useEffect(() => {
         "Site Comments": record.siteComments || "",
         Permission: record.permissionType || "N/A",
         Hours: record.hours || "N/A",
-               "Leave Type": isHoliday
+        "Leave Type": isHoliday
           ? `Holiday - ${record.holidayName}`
           : getLeaveOrHoliday(record),
-               "In Time By": record.inTimeBy || "—",
+        "In Time By": record.inTimeBy || "—",
         "Out Time By": record.outTimeBy || "—",
       };
     };
@@ -842,7 +859,7 @@ useEffect(() => {
               Permission: "N/A",
               Hours: "N/A",
               "Leave Type": "No Data",
-                           "In Time By": "—",
+              "In Time By": "—",
               "Out Time By": "—",
             },
           });
@@ -873,11 +890,11 @@ useEffect(() => {
           };
 
 
-if (status === "leave") {
-  style.font = { bold: true, color: { rgb: hexToRgb(leaveColor) } };
-} else if (status === "missing") {
-  style.font = { bold: true, color: { rgb: hexToRgb(missingColor) } };
-}
+          if (status === "leave") {
+            style.font = { bold: true, color: { rgb: hexToRgb(leaveColor) } };
+          } else if (status === "missing") {
+            style.font = { bold: true, color: { rgb: hexToRgb(missingColor) } };
+          }
 
           ws[addr].s = style;
         }
@@ -935,8 +952,8 @@ if (status === "leave") {
       "Site Comments",
       "Permission",
       "Hours",
-           "Category",
-           "Location",
+      "Category",
+      "Location",
       "In Time By",
       "Out Time By",
     ];
@@ -1107,7 +1124,8 @@ if (status === "leave") {
 
         Location: record.location || "N/A",
         "In Time By": record.inTimeBy || "—",
-        "Out Time By": record.outTimeBy || "—",      };
+        "Out Time By": record.outTimeBy || "—",
+      };
     });
 
     const worksheet = XLSX.utils.json_to_sheet(rows, {
@@ -1135,7 +1153,7 @@ if (status === "leave") {
       { wch: 30 },
       { wch: 15 },
       { wch: 12 },
-            { wch: 22 },
+      { wch: 22 },
       { wch: 18 },
       { wch: 18 },
       { wch: 18 },
@@ -1243,6 +1261,165 @@ if (status === "leave") {
     return [...categories].sort((a, b) => a.localeCompare(b));
   }, [records]);
 
+
+  const employeeOptions = useMemo(() => {
+    const map = new Map();
+
+    // Staff collection nundi (status tho patu)
+    staffRecords.forEach((s) => {
+      if (!s.id) return;
+      const id = String(s.id).trim();
+      const isInactive =
+        String(s.status || "").trim().toLowerCase() === "inactive employee";
+
+      map.set(id, {
+        id,
+        name: s.name || "",
+        active: !isInactive,
+      });
+    });
+
+    // Staff lo lekapoyina, attendance records lo unna vallu (active ga teesukundam)
+    records.forEach((r) => {
+      const id = String(r.id || "").trim();
+      if (id && !map.has(id)) {
+        map.set(id, { id, name: r.name || "", active: true });
+      }
+    });
+
+    return [...map.values()].sort((a, b) =>
+      a.id.localeCompare(b.id, undefined, { numeric: true }),
+    );
+  }, [staffRecords, records]);
+
+  const groupedEmployeeOptions = useMemo(() => {
+    const term = employeeSearch.toLowerCase().trim();
+
+    const matches = employeeOptions.filter(
+      (e) =>
+        !term ||
+        e.id.toLowerCase().includes(term) ||
+        e.name.toLowerCase().includes(term),
+    );
+
+    return {
+      selected: matches.filter((e) => selectedEmployees.includes(e.id)),
+      active: matches.filter(
+        (e) => e.active && !selectedEmployees.includes(e.id),
+      ),
+      inactive: matches.filter(
+        (e) => !e.active && !selectedEmployees.includes(e.id),
+      ),
+      all: matches,
+    };
+  }, [employeeOptions, employeeSearch, selectedEmployees]);
+
+  const toggleEmployee = (id) => {
+    setSelectedEmployees((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  // Bayata click chesthe dropdown close
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (
+        employeeDropdownRef.current &&
+        !employeeDropdownRef.current.contains(e.target)
+      ) {
+        setEmployeeDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const imageChunks = useMemo(() => {
+    if (!imageExporting) return [];
+
+    // Date wise, tarvata ID wise sort (oke roju 5 members ante okka chota untaru)
+    const sorted = [...filteredRecords].sort((a, b) => {
+      const d = new Date(a.date) - new Date(b.date);
+      if (d !== 0) return d;
+      return String(a.id || "").localeCompare(String(b.id || ""), undefined, {
+        numeric: true,
+      });
+    });
+
+    // Employee wise kakunda, motham rows ni chunks ga vidadeestam
+    const parts = Math.ceil(sorted.length / ROWS_PER_IMAGE);
+    const chunks = [];
+
+    for (let p = 0; p < parts; p++) {
+      chunks.push({
+        part: p + 1,
+        totalParts: parts,
+        rows: sorted.slice(p * ROWS_PER_IMAGE, (p + 1) * ROWS_PER_IMAGE),
+      });
+    }
+
+    return chunks;
+  }, [imageExporting, filteredRecords]);
+
+  const startImageExport = () => {
+    if (filteredRecords.length === 0) {
+      alert("No records match the currently applied filters.");
+      return;
+    }
+    setImageExporting(true);
+  };
+
+  useEffect(() => {
+    if (!imageExporting || imageChunks.length === 0) return;
+
+   const capture = async () => {
+  try {
+    // Fonts ready ayyaka matrame start (200ms blind wait kante better)
+    if (document.fonts?.ready) await document.fonts.ready;
+    await new Promise((r) => requestAnimationFrame(() => r()));
+
+    const monthLabel = selectedMonth
+      ? new Date(0, Number(selectedMonth) - 1).toLocaleString("default", {
+          month: "long",
+        })
+      : "AllMonths";
+    const yearLabel = selectedYear || "AllYears";
+
+    // Anni images ni parallel ga generate chey (okati tarvata okati kakunda)
+    const urls = await Promise.all(
+      imageChunks.map((_, i) =>
+        toPng(imageChunkRefs.current[i], {
+          backgroundColor: "#ffffff",
+          pixelRatio: 1.5,   // 2 → 1.5 (speed ekkuva, quality ippatiki bagane untundi)
+          skipFonts: true,   // font embedding skip (chala time save)
+        }),
+      ),
+    );
+
+    // Download chey (gap chinnadi)
+    for (let i = 0; i < urls.length; i++) {
+      const chunk = imageChunks[i];
+      const partSuffix =
+        chunk.totalParts > 1 ? `_part${chunk.part}of${chunk.totalParts}` : "";
+
+      const link = document.createElement("a");
+      link.download = `Attendance_${monthLabel}_${yearLabel}${partSuffix}.png`;
+      link.href = urls[i];
+      link.click();
+
+      if (i < urls.length - 1) await new Promise((r) => setTimeout(r, 150));
+    }
+  } catch (err) {
+    console.error("Image export error:", err);
+    alert("Could not create the images. Please try again.");
+  } finally {
+    setImageExporting(false);
+  }
+};
+
+    capture();
+  }, [imageExporting, imageChunks, selectedMonth, selectedYear]);
+
   const handleResetFilters = () => {
     const now = new Date();
 
@@ -1255,6 +1432,8 @@ if (status === "leave") {
     setSelectedCategory("all");
     setSelectedDate("");
     setSearchTerm("");
+    setSelectedEmployees([]);
+    setEmployeeSearch("");
   };
 
   return (
@@ -1453,16 +1632,128 @@ if (status === "leave") {
             </div>
           </div>
 
-          {/* Search */}
-          <div className="search-box-wrapper">
-            <label>Search Staff</label>
+          {/* Employees (multi-select) */}
+          <div className="select-box employee-multiselect" ref={employeeDropdownRef}>
+            <label>Employees</label>
 
-            <input
-              type="text"
-              placeholder="Search by ID or Name..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+            <button
+              type="button"
+              className="employee-select-btn"
+              onClick={() => setEmployeeDropdownOpen((o) => !o)}
+            >
+              <span className="employee-select-text">
+                {selectedEmployees.length === 0
+                  ? "All Employees"
+                  : selectedEmployees.length <= 2
+                    ? selectedEmployees.join(", ")
+                    : `${selectedEmployees.slice(0, 2).join(", ")} +${selectedEmployees.length - 2}`}
+              </span>
+              <span className="caret">▾</span>
+            </button>
+
+            {employeeDropdownOpen && (
+              <div className="employee-dropdown">
+                <input
+                  type="text"
+                  className="employee-dropdown-search"
+                  placeholder="Search ID or Name..."
+                  value={employeeSearch}
+                  onChange={(e) => setEmployeeSearch(e.target.value)}
+                  autoFocus
+                />
+
+                <div className="employee-dropdown-actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedEmployees((prev) => [
+                        ...new Set([
+                          ...prev,
+                          ...groupedEmployeeOptions.all
+                            .filter((e) => e.active)
+                            .map((e) => e.id),
+                        ]),
+                      ])
+                    }
+                  >
+                    Select Active
+                  </button>
+                  <button type="button" onClick={() => setSelectedEmployees([])}>
+                    Clear
+                  </button>
+                </div>
+
+                <div className="employee-dropdown-list">
+                  {groupedEmployeeOptions.all.length === 0 && (
+                    <div className="employee-empty">No employees found</div>
+                  )}
+
+                  {/* 1. Selected */}
+                  {groupedEmployeeOptions.selected.length > 0 && (
+                    <>
+                      <div className="employee-group-title selected">
+                        Selected ({groupedEmployeeOptions.selected.length})
+                      </div>
+                      {groupedEmployeeOptions.selected.map((emp) => (
+                        <label key={emp.id} className="employee-option checked">
+                          <input
+                            type="checkbox"
+                            checked
+                            onChange={() => toggleEmployee(emp.id)}
+                          />
+                          <span>
+                            <strong>{emp.id}</strong> {emp.name}
+                            {!emp.active && <em className="inactive-tag">Inactive</em>}
+                          </span>
+                        </label>
+                      ))}
+                    </>
+                  )}
+
+                  {/* 2. Active */}
+                  {groupedEmployeeOptions.active.length > 0 && (
+                    <>
+                      <div className="employee-group-title">
+                        Active ({groupedEmployeeOptions.active.length})
+                      </div>
+                      {groupedEmployeeOptions.active.map((emp) => (
+                        <label key={emp.id} className="employee-option">
+                          <input
+                            type="checkbox"
+                            checked={false}
+                            onChange={() => toggleEmployee(emp.id)}
+                          />
+                          <span>
+                            <strong>{emp.id}</strong> {emp.name}
+                          </span>
+                        </label>
+                      ))}
+                    </>
+                  )}
+
+                  {/* 3. Inactive (bottom lo) */}
+                  {groupedEmployeeOptions.inactive.length > 0 && (
+                    <>
+                      <div className="employee-group-title inactive">
+                        Inactive / Exited ({groupedEmployeeOptions.inactive.length})
+                      </div>
+                      {groupedEmployeeOptions.inactive.map((emp) => (
+                        <label key={emp.id} className="employee-option inactive">
+                          <input
+                            type="checkbox"
+                            checked={false}
+                            onChange={() => toggleEmployee(emp.id)}
+                          />
+                          <span>
+                            <strong>{emp.id}</strong> {emp.name}
+                          </span>
+                        </label>
+                      ))}
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Reset */}
@@ -1476,6 +1767,28 @@ if (status === "leave") {
         </div>
       </div>
 
+      {selectedEmployees.length > 0 && (
+        <div className="selected-employee-chips">
+          <span className="chips-label">Showing:</span>
+          {selectedEmployees.map((id) => {
+            const emp = employeeOptions.find((e) => e.id === id);
+            return (
+              <span key={id} className="employee-chip">
+                {id}
+                {emp?.name ? ` · ${emp.name}` : ""}
+                <button
+                  type="button"
+                  aria-label={`Remove ${id}`}
+                  onClick={() => toggleEmployee(id)}
+                >
+                  ×
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       <div className="filter-result-count">
         <strong>{filteredRecords.length}</strong> records found
       </div>
@@ -1486,7 +1799,7 @@ if (status === "leave") {
         <div className="history-note error">
           Older records could not be loaded. Please refresh the page.
         </div>
-      )}      
+      )}
       <div className="working-days-summary">
         <div className="summary-card">
           <span>Calendar Days</span>
@@ -1532,13 +1845,14 @@ if (status === "leave") {
                   <th>Permission</th>
                   <th>Hrs</th>
                   <th>Category</th>
-<th className="location-cell">Location</th>                                   <th>In Time By</th>
+                  <th className="location-cell">Location</th>                                   <th>In Time By</th>
                   <th>Out Time By</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRecords.length > 0 ? (
-                  filteredRecords.slice(0, visibleCount).map((record, idx) => {                    const lunchH = calculateTimeDifference(
+                  filteredRecords.slice(0, visibleCount).map((record, idx) => {
+                    const lunchH = calculateTimeDifference(
                       record.lunchOut,
                       record.lunchIn,
                     );
@@ -1708,7 +2022,7 @@ if (status === "leave") {
                                 : getLeaveOrHoliday(record)}
                         </td>
 
-<td className="location-cell">{record.location || "N/A"}</td>                        <td>{record.inTimeBy || "—"}</td>
+                        <td className="location-cell">{record.location || "N/A"}</td>                        <td>{record.inTimeBy || "—"}</td>
                         <td>{record.outTimeBy || "—"}</td>                      </tr>
                     );
                   })
@@ -1733,29 +2047,29 @@ if (status === "leave") {
               margin: "22px 0",
             }}
           >
-<div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
-  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
-    Leave Colour
-    <input
-      type="color"
-      value={leaveColor}
-      onChange={(e) => setLeaveColor(e.target.value)}
-      style={{ width: "40px", height: "32px", cursor: "pointer" }}
-    />
-  </label>
+            <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
+                Leave Colour
+                <input
+                  type="color"
+                  value={leaveColor}
+                  onChange={(e) => setLeaveColor(e.target.value)}
+                  style={{ width: "40px", height: "32px", cursor: "pointer" }}
+                />
+              </label>
 
-  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
-    No Data Colour
-    <input
-      type="color"
-      value={missingColor}
-      onChange={(e) => setMissingColor(e.target.value)}
-      style={{ width: "40px", height: "32px", cursor: "pointer" }}
-    />
-  </label>
-</div>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
+                No Data Colour
+                <input
+                  type="color"
+                  value={missingColor}
+                  onChange={(e) => setMissingColor(e.target.value)}
+                  style={{ width: "40px", height: "32px", cursor: "pointer" }}
+                />
+              </label>
+            </div>
 
-<button
+            <button
               className="btn-excel"
               onClick={exportToExcel}
               disabled={historyStatus === "loading"}
@@ -1764,8 +2078,8 @@ if (status === "leave") {
 
             <button
               type="button"
-onClick={exportPendingUpdatesToExcel}
-              disabled={historyStatus === "loading"}              style={{
+              onClick={exportPendingUpdatesToExcel}
+              disabled={historyStatus === "loading"} style={{
                 background: "linear-gradient(135deg, #155eef, #0b3d91)",
                 color: "#fff",
                 border: "none",
@@ -1778,8 +2092,114 @@ onClick={exportPendingUpdatesToExcel}
             >
               📊 Download Pending Updates
             </button>
+
+            <button
+              type="button"
+              onClick={startImageExport}
+              disabled={historyStatus === "loading" || imageExporting}
+              style={{
+                background: "linear-gradient(135deg, #7c3aed, #5b21b6)",
+                color: "#fff",
+                border: "none",
+                borderRadius: "8px",
+                padding: "12px 22px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {imageExporting ? "Creating images..." : "🖼️ Download as Image"}
+            </button>
           </div>
         </>
+      )}
+
+
+      {imageExporting && (
+        <div style={{ position: "fixed", left: "-100000px", top: 0 }}>
+          {imageChunks.map((chunk, ci) => (
+            <div
+              key={chunk.part}
+              ref={(el) => (imageChunkRefs.current[ci] = el)}
+              style={{
+                display: "inline-block",
+                padding: "16px",
+                background: "#fff",
+                fontFamily: "Arial, sans-serif",
+                marginBottom: 20,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 16,
+                  fontWeight: 700,
+                  marginBottom: 10,
+                  color: "#1e293b",
+                }}
+              >
+                Attendance Report |{" "}
+                {selectedMonth
+                  ? new Date(0, Number(selectedMonth) - 1).toLocaleString("default", {
+                    month: "long",
+                  })
+                  : "All Months"}{" "}
+                {selectedYear || ""}
+                {chunk.totalParts > 1
+                  ? `  (Part ${chunk.part}/${chunk.totalParts})`
+                  : ""}
+              </div>
+
+              <table style={{ borderCollapse: "collapse", fontSize: 13 }}>
+                <thead>
+                  <tr>
+                    {["ID", "Name", "Date", "Day", "In Time", "Lunch Out", "Lunch In", "Out Time", "Location"].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          background: "#1e293b",
+                          color: "#fff",
+                          padding: "8px 12px",
+                          border: "1px solid #334155",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {chunk.rows.map((r, i) => {
+                    const isHoliday = !!r.holidayName;
+                    const cell = (v) => (isHoliday ? "—" : v || "—");
+                    const td = {
+                      padding: "6px 12px",
+                      border: "1px solid #cbd5e1",
+                      textAlign: "center",
+                      whiteSpace: "nowrap",
+                      background: i % 2 ? "#f8fafc" : "#fff",
+                    };
+
+                    return (
+                      <tr key={`${r.id}_${r.date}_${i}`}>
+                        <td style={{ ...td, fontWeight: 600 }}>{r.id}</td>
+                        <td style={td}>{r.name}</td>
+                        <td style={td}>{formatDate(r.date)}</td>
+                        <td style={td}>{r.day}</td>
+                        <td style={td}>{cell(r.inTime)}</td>
+                        <td style={td}>{cell(r.lunchOut)}</td>
+                        <td style={td}>{cell(r.lunchIn)}</td>
+                        <td style={td}>{cell(r.outTime)}</td>
+                        <td style={{ ...td, textAlign: "left", whiteSpace: "normal", maxWidth: 380 }}>
+                          {isHoliday ? `Holiday: ${r.holidayName}` : r.location || "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -258,7 +258,7 @@ label {
 
 .gross-hours-control {
   width: 100%;
-  height: 44px;
+  height: 32px;
 
   display: flex;
   align-items: center;
@@ -284,7 +284,7 @@ label {
 .gross-toggle {
   flex: 0 0 42px;
 
-  height: 44px;
+  height: 32px;
 
   padding: 0;
 
@@ -1071,4 +1071,233 @@ label {
 .export-actions button:disabled {
   opacity: 0.5;
   cursor: not-allowed !important;
+}
+
+
+/* =========================================================
+   EMPLOYEE MULTI-SELECT
+========================================================= */
+
+.employee-multiselect {
+  position: relative;
+}
+
+.employee-select-btn {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.employee-select-btn:hover {
+  border-color: #94a3b8;
+}
+
+.employee-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+
+  margin-top: 4px;
+  padding: 8px;
+
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+}
+
+.attendance-toolbar .employee-dropdown-search {
+  margin-bottom: 6px;
+}
+
+.employee-dropdown-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.employee-dropdown-actions button {
+  flex: 1;
+  height: 26px;
+
+  background: #eff6ff;
+  color: #155eef;
+  border: 1px solid #c7dcf7;
+  border-radius: 5px;
+
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.employee-dropdown-actions button:hover {
+  background: #dbeafe;
+}
+
+.employee-dropdown-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.employee-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 5px 6px;
+  border-radius: 5px;
+
+  font-size: 12px;
+  color: #334155;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.employee-option:hover {
+  background: #f1f5f9;
+}
+
+.employee-option input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.employee-empty {
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+
+/* Button lo text overflow ayithe ... tho cut */
+.employee-select-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+/* Group headings (Selected / Active / Inactive) */
+.employee-group-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+
+  margin-top: 4px;
+  padding: 4px 6px;
+
+  background: #f1f5f9;
+  border-radius: 4px;
+
+  color: #52637a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.employee-group-title.selected {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.employee-group-title.inactive {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Selected row highlight */
+.employee-option.checked {
+  background: #eff6ff;
+}
+
+/* Inactive vallu konchem light ga */
+.employee-option.inactive {
+  color: #94a3b8;
+}
+
+.inactive-tag {
+  margin-left: 6px;
+  padding: 1px 5px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 4px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Selected chips */
+.selected-employee-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.chips-label {
+  color: #52637a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.employee-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 3px 4px 3px 10px;
+
+  background: #eff6ff;
+  color: #1e3a5f;
+  border: 1px solid #c7dcf7;
+  border-radius: 999px;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.employee-chip button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #bfdbfe;
+  color: #1e3a8a;
+  border: none;
+  border-radius: 50%;
+
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.employee-chip button:hover {
+  background: #ef4444;
+  color: #fff;
 }
