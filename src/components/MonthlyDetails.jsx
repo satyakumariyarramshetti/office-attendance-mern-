@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import * as XLSX from "xlsx";
 import "./MonthlyDetails.css";
 import { calculateWorkingDays } from "../utils/workingDays";
@@ -28,6 +28,7 @@ const MonthlyDetails = () => {
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [festivalHolidays, setFestivalHolidays] = useState([]);
+  const [staffLoaded, setStaffLoaded] = useState(false);
 
   const HOLIDAY_NAMES = [
     "Republic Day",
@@ -39,38 +40,61 @@ const MonthlyDetails = () => {
     "Dussehra",
   ];
 
-  useEffect(() => {
-    const fetchInitialData = async () => {
-      setLoading(true);
+// Staff + holidays: okka sari matrame
+useEffect(() => {
+  const loadStatic = async () => {
+    try {
+      const [staffRes, holidayRes] = await Promise.all([
+        fetch(`${API_BASE}/api/staffs`),
+        fetch(`${API_BASE}/api/attendance/holidays/all`),
+      ]);
+      if (!staffRes.ok || !holidayRes.ok) throw new Error("Failed");
+      setStaff(await staffRes.json());
+      setFestivalHolidays(await holidayRes.json());
+      setStaffLoaded(true);
+    } catch (err) {
+      setError("Failed to load data. Please check the server connection.");
+      console.error(err);
+    }
+  };
+  loadStatic();
+}, [API_BASE]);
 
-      try {
-        const [staffRes, attendanceRes, holidayRes] = await Promise.all([
-          fetch(`${API_BASE}/api/staffs`),
-          fetch(`${API_BASE}/api/attendance/all`),
-          fetch(`${API_BASE}/api/attendance/holidays/all`),
-        ]);
+// Attendance: selected month di matrame
+useEffect(() => {
+  let cancelled = false;
 
-        if (!staffRes.ok || !attendanceRes.ok || !holidayRes.ok) {
-          throw new Error("Failed to fetch initial data.");
-        }
+  const y = selectedDate.getFullYear();
+  const m = selectedDate.getMonth();
+  const pad = (n) => String(n).padStart(2, "0");
+  const from = `${y}-${pad(m + 1)}-01`;
+  const to = `${y}-${pad(m + 1)}-${pad(new Date(y, m + 1, 0).getDate())}`;
 
-        const staffData = await staffRes.json();
-        const attendanceData = await attendanceRes.json();
-        const holidayData = await holidayRes.json();
-
-        setStaff(staffData);
-        setRecords(attendanceData);
-        setFestivalHolidays(holidayData);
-      } catch (err) {
+  const loadAttendance = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/attendance/all?from=${from}&to=${to}`,
+      );
+      if (!res.ok) throw new Error("Failed to fetch attendance");
+      const data = await res.json();
+      if (!cancelled) setRecords(Array.isArray(data) ? data : []);
+    } catch (err) {
+      if (!cancelled) {
         setError("Failed to load data. Please check the server connection.");
-        console.error(err);
-      } finally {
-        setLoading(false);
       }
-    };
+      console.error(err);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+  };
 
-    fetchInitialData();
-  }, [API_BASE]);
+  loadAttendance();
+  return () => {
+    cancelled = true;
+  };
+}, [API_BASE, selectedDate]);
 
   const handleDateChange = (event) => {
     const [year, month] = event.target.value.split("-");
@@ -186,8 +210,13 @@ const MonthlyDetails = () => {
     );
   };
 
-  const monthlyReport = processMonthlyData();
-
+// eslint-disable-next-line react-hooks/exhaustive-deps
+const monthlyReport = useMemo(() => processMonthlyData(), [
+  records,
+  staff,
+  festivalHolidays,
+  selectedDate,
+]);
   const handleExport = () => {
     const monthName = selectedDate.toLocaleString("default", { month: "long" });
     const year = selectedDate.getFullYear();
@@ -236,10 +265,10 @@ const MonthlyDetails = () => {
           </button>
         </div>
 
-        {loading && <p>Loading data...</p>}
-        {error && <p className="text-danger">{error}</p>}
+{(loading || !staffLoaded) && !error && <p>Loading data...</p>}       
+ {error && <p className="text-danger">{error}</p>}
 
-        {!loading && !error && (
+        {!loading && !error && staffLoaded && (
           <div className="card">
             <div className="table-responsive">
               <table className="table table-bordered admin-table">

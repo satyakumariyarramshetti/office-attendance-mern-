@@ -603,12 +603,35 @@ router.patch('/time', async (req, res) => {
 router.get('/all', async (req, res) => {
   try {
     // Optional ?from=YYYY-MM-DD : aa date nunchi matrame records (fast first load)
-    const { from } = req.query;
-    const hasFrom = typeof from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(from);
+   const { from, to } = req.query;
+const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const hasFrom = isDate(from);
+const hasTo = isDate(to);
+// Leave Records page kosam: leave unna records matrame (fast)
+if (req.query.leavesOnly === '1') {
+  const leaveFilter = { leaveType: { $nin: [null, ''] } };
+  if (hasFrom || hasTo) {
+    leaveFilter.date = {};
+    if (hasFrom) leaveFilter.date.$gte = from;
+    if (hasTo) leaveFilter.date.$lte = to;
+  }
+
+  const leaveRecords = await Attendance.find(leaveFilter)
+    .select('id name date day leaveType halfDayReason isLOP')
+    .sort({ date: -1 })
+    .lean();
+
+  return res.json(leaveRecords);
+}
 
     const allStaff = await Staff.find({ status: { $ne: "Inactive employee" } });
-    const filter = hasFrom ? { date: { $gte: from } } : {};
-    let records = await Attendance.find(filter).sort({ date: -1 });
+   const filter = {};
+if (hasFrom || hasTo) {
+  filter.date = {};
+  if (hasFrom) filter.date.$gte = from;
+  if (hasTo) filter.date.$lte = to;
+}
+let records = await Attendance.find(filter).sort({ date: -1 }).lean();
     const Holiday = require('../models/Holiday'); 
     const festivalHolidays = await Holiday.find();
 
@@ -621,8 +644,12 @@ router.get('/all', async (req, res) => {
     let finalList = [...records];
 
     // --- కేవలం ఈరోజు వరకు మాత్రమే రేంజ్ సెట్ చేయడం ---
-    const startDate = hasFrom ? new Date(`${from}T00:00:00`) : new Date(2024, 0, 1);    const endDate = new Date(); // ఖచ్చితంగా ఈరోజు (Today) వరకు మాత్రమే
-
+const startDate = hasFrom ? new Date(`${from}T00:00:00`) : new Date(2024, 0, 1);
+let endDate = new Date(); // default: today
+if (hasTo) {
+  const toDate = new Date(`${to}T00:00:00`);
+  if (toDate < endDate) endDate = toDate; // future dates ki holiday rows generate cheyyam
+}
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
       const yyyy = d.getFullYear();
       const mm = String(d.getMonth() + 1).padStart(2, '0');

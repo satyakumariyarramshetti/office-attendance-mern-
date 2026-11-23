@@ -19,7 +19,7 @@ const LeaveRecord = () => {
     }
 
     setLoading(true);
-    fetch(`${API_BASE}/api/attendance/all`)
+    fetch(`${API_BASE}/api/attendance/all?leavesOnly=1`)
       .then(res => res.json())
       .then(data => {
         const filteredLeaves = data.filter(record => !!record.leaveType);

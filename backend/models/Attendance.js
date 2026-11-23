@@ -31,6 +31,12 @@ const AttendanceSchema = new mongoose.Schema({
 
 AttendanceSchema.index({ id: 1, date: 1 }, { unique: true });
 
+// Month/date range queries kosam (Monthly Details, Attendance Sheet)
+AttendanceSchema.index({ date: -1 });
+
+// Leave Records page kosam (leaveType unna records, date wise)
+AttendanceSchema.index({ date: -1, leaveType: 1 });
+
 AttendanceSchema.index({
     id: 1,
     date: -1,
