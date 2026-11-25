@@ -7,10 +7,10 @@ const { sendLeaveStatusEmail } = require('../utils/mailer'); // Mail utility imp
 // Admin email mapping
 const adminEmails = {
   Satya: "praxsolengineering@gmail.com",
-  Mohan: "mohan.praxsol@gmail.com	",
+  Mohan: "mohan.praxsol@gmail.com",
   Rajesh: "rajesh.praxsol@gmail.com",
   Ankita: "ankita.praxsol@gmail.com",
-  Pradeep: "pradeep.praxsol@gmail.com	"
+  Pradeep: "pradeep.praxsol@gmail.com"
   
  
   // Add real emails as needed
@@ -43,10 +43,36 @@ router.post('/create', async (req, res) => {
     await leaveReq.save();
 
     // Admin notification logic
+      // Admin notification logic
     const adminEmail = adminEmails[reportsTo];
     if (adminEmail) {
-      const subject = `Leave Application Notification`;
-      const body = `${name} (ID: ${id}) has applied for leaves. Reason: ${leaveReason}`;
+      const sortedDates = [...dates].sort((a, b) => {
+        const [dA, mA, yA] = a.split('-').map(Number);
+        const [dB, mB, yB] = b.split('-').map(Number);
+        return new Date(yA, mA - 1, dA) - new Date(yB, mB - 1, dB);
+      });
+
+      const dateList = sortedDates.map((d, i) => `   ${i + 1}. ${d}`).join('\n');
+
+      const subject = `Leave Application – ${name} (${id}) – ${dates.length} day(s)`;
+      const body = `Dear ${reportsTo},
+
+${name} has applied for leave. Details below:
+
+Employee ID   : ${id}
+Name          : ${name}
+Email         : ${email}
+Total Days    : ${dates.length}
+Reason        : ${leaveReason}
+
+Leave Dates:
+${dateList}
+
+Please log in to the Leave Plan Dashboard to approve or reject these requests.
+
+Regards,
+Praxsol Engineering Private Limited`;
+
       sendLeaveStatusEmail(adminEmail, subject, body)
         .then(() => console.log(`Admin notification sent to ${adminEmail}`))
         .catch(err => console.error(`Failed to notify admin ${adminEmail}:`, err));
