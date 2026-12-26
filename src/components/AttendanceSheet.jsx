@@ -6,6 +6,7 @@ import { toPng } from "html-to-image";
 import XLSX from "xlsx-js-style";
 import { FaEdit, FaSave, FaTimes } from "react-icons/fa";
 import { calculateWorkingDays } from "../utils/workingDays";
+import EditTimeCards from "./EditTimeCards";
 
 const calculateTimeDifference = (startTime, endTime) => {
   if (!startTime || !endTime || startTime === "N/A" || endTime === "N/A")
@@ -235,6 +236,10 @@ const AttendanceSheet = () => {
       lunchOut: isMissingTime(record.lunchOut) ? "" : record.lunchOut,
       lunchIn: isMissingTime(record.lunchIn) ? "" : record.lunchIn,
       outTime: isMissingTime(record.outTime) ? "" : record.outTime,
+            delayReason: record.delayReason || "",
+      dailyLeaveType: record.dailyLeaveType || "",
+      siteComments: record.siteComments || "",
+
     });
   };
 
@@ -249,6 +254,14 @@ const AttendanceSheet = () => {
         name: record.name,
         day: record.day,
         ...editingTimes,
+                delayReason:
+          editingTimes.inTime > "09:15"
+            ? editingTimes.delayReason || "Late Mark"
+            : "",
+        dailyLeaveType:
+          editingTimes.outTime >= "18:00" && editingTimes.outTime !== record.outTime
+            ? "Casual Type"
+            : editingTimes.dailyLeaveType,
       });
 
       setRecords((previousRecords) => {
@@ -1372,50 +1385,50 @@ const AttendanceSheet = () => {
   useEffect(() => {
     if (!imageExporting || imageChunks.length === 0) return;
 
-   const capture = async () => {
-  try {
-    // Fonts ready ayyaka matrame start (200ms blind wait kante better)
-    if (document.fonts?.ready) await document.fonts.ready;
-    await new Promise((r) => requestAnimationFrame(() => r()));
+    const capture = async () => {
+      try {
+        // Fonts ready ayyaka matrame start (200ms blind wait kante better)
+        if (document.fonts?.ready) await document.fonts.ready;
+        await new Promise((r) => requestAnimationFrame(() => r()));
 
-    const monthLabel = selectedMonth
-      ? new Date(0, Number(selectedMonth) - 1).toLocaleString("default", {
-          month: "long",
-        })
-      : "AllMonths";
-    const yearLabel = selectedYear || "AllYears";
+        const monthLabel = selectedMonth
+          ? new Date(0, Number(selectedMonth) - 1).toLocaleString("default", {
+            month: "long",
+          })
+          : "AllMonths";
+        const yearLabel = selectedYear || "AllYears";
 
-    // Anni images ni parallel ga generate chey (okati tarvata okati kakunda)
-    const urls = await Promise.all(
-      imageChunks.map((_, i) =>
-        toPng(imageChunkRefs.current[i], {
-          backgroundColor: "#ffffff",
-          pixelRatio: 1.5,   // 2 → 1.5 (speed ekkuva, quality ippatiki bagane untundi)
-          skipFonts: true,   // font embedding skip (chala time save)
-        }),
-      ),
-    );
+        // Anni images ni parallel ga generate chey (okati tarvata okati kakunda)
+        const urls = await Promise.all(
+          imageChunks.map((_, i) =>
+            toPng(imageChunkRefs.current[i], {
+              backgroundColor: "#ffffff",
+              pixelRatio: 1.5,   // 2 → 1.5 (speed ekkuva, quality ippatiki bagane untundi)
+              skipFonts: true,   // font embedding skip (chala time save)
+            }),
+          ),
+        );
 
-    // Download chey (gap chinnadi)
-    for (let i = 0; i < urls.length; i++) {
-      const chunk = imageChunks[i];
-      const partSuffix =
-        chunk.totalParts > 1 ? `_part${chunk.part}of${chunk.totalParts}` : "";
+        // Download chey (gap chinnadi)
+        for (let i = 0; i < urls.length; i++) {
+          const chunk = imageChunks[i];
+          const partSuffix =
+            chunk.totalParts > 1 ? `_part${chunk.part}of${chunk.totalParts}` : "";
 
-      const link = document.createElement("a");
-      link.download = `Attendance_${monthLabel}_${yearLabel}${partSuffix}.png`;
-      link.href = urls[i];
-      link.click();
+          const link = document.createElement("a");
+          link.download = `Attendance_${monthLabel}_${yearLabel}${partSuffix}.png`;
+          link.href = urls[i];
+          link.click();
 
-      if (i < urls.length - 1) await new Promise((r) => setTimeout(r, 150));
-    }
-  } catch (err) {
-    console.error("Image export error:", err);
-    alert("Could not create the images. Please try again.");
-  } finally {
-    setImageExporting(false);
-  }
-};
+          if (i < urls.length - 1) await new Promise((r) => setTimeout(r, 150));
+        }
+      } catch (err) {
+        console.error("Image export error:", err);
+        alert("Could not create the images. Please try again.");
+      } finally {
+        setImageExporting(false);
+      }
+    };
 
     capture();
   }, [imageExporting, imageChunks, selectedMonth, selectedYear]);
@@ -1865,7 +1878,7 @@ const AttendanceSheet = () => {
                     const grossH = computeGrossHours(lunchH, workH);
                     const isHoliday = !!record.holidayName;
                     const recordKey = getRecordKey(record);
-                    const isEditing = editingRecordKey === recordKey;
+                    const isEditing = false;
                     const isSaving = savingRecordKey === recordKey;
 
                     return (
@@ -2200,7 +2213,28 @@ const AttendanceSheet = () => {
             </div>
           ))}
         </div>
+
+
       )}
+      {editingRecordKey &&
+        filteredRecords
+          .filter((r) => getRecordKey(r) === editingRecordKey)
+          .slice(0, 1)
+          .map((record) => (
+            <EditTimeCards
+              key={editingRecordKey}
+              record={record}
+              times={editingTimes}
+              setTimes={setEditingTimes}
+              saving={savingRecordKey === editingRecordKey}
+              onSave={handleSaveTimes}
+              onClose={() => {
+                setEditingRecordKey(null);
+                setEditingTimes({});
+              }}
+            />
+          ))}
+
     </div>
   );
 };

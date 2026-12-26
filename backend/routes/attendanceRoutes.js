@@ -574,16 +574,29 @@ router.patch('/time', async (req, res) => {
     }
   }
 
+    const extra = {};
+  for (const field of ['delayReason', 'dailyLeaveType', 'siteComments']) {
+    if (typeof req.body[field] === 'string') {
+      extra[field] = req.body[field] || null;
+    }
+  }
+
+  if (outTime && outTime < '18:00' && 'dailyLeaveType' in extra && !extra.dailyLeaveType) {
+    return res.status(400).json({ error: 'Permission type is required before 6:00 PM' });
+  }
+
+
+
   try {
     const updatedAttendance = await Attendance.findOneAndUpdate(
       { id: String(id).trim(), date },
       {
-        $set: Object.fromEntries(
-          Object.entries(timeFields).map(([field, value]) => [
-            field,
-            value || null,
-          ]),
-        ),
+               $set: {
+          ...Object.fromEntries(
+            Object.entries(timeFields).map(([field, value]) => [field, value || null]),
+          ),
+          ...extra,
+        },
         $setOnInsert: { name, day },
       },
       { new: true, upsert: true, runValidators: true },

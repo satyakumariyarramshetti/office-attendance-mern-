@@ -548,7 +548,7 @@ const Interface = () => {
       .catch(() => setIsOTElligible(false));
   }, [formData.inTime, formData.date, formData.id, API_BASE]);
 
-    useEffect(() => {
+  useEffect(() => {
     const checkSession = async () => {
       const userId = localStorage.getItem("userId");
       if (!userId) return;
@@ -823,7 +823,7 @@ const Interface = () => {
   };
 
   // --- SUBMISSION LOGIC ---
-   const submitData = async (payload, formType) => {
+  const submitData = async (payload, formType) => {
     try {
       const finalPayload = {
         ...payload,
@@ -1108,24 +1108,24 @@ const Interface = () => {
       return;
     }
 
-   if (formType === "permission") {
-  payload.permissionType = formData.permissionType;
-  payload.hours = String(formData.hours || "").trim();
+    if (formType === "permission") {
+      payload.permissionType = formData.permissionType;
+      payload.hours = String(formData.hours || "").trim();
 
-  if (!payload.hours) {
-    alert("Please enter how many hours of permission you took.");
-    return;
-  }
+      if (!payload.hours) {
+        alert("Please enter how many hours of permission you took.");
+        return;
+      }
 
-  // Must start with a number, e.g. 1, 1.5, 1.5H, 2 hrs
-  if (!/^\d+(\.\d+)?\s*(h|hr|hrs|hour|hours)?$/i.test(payload.hours)) {
-    alert("Please enter hours like 1, 1.5, 1.5H or 2 hrs.");
-    return;
-  }
+      // Must start with a number, e.g. 1, 1.5, 1.5H, 2 hrs
+      if (!/^\d+(\.\d+)?\s*(h|hr|hrs|hour|hours)?$/i.test(payload.hours)) {
+        alert("Please enter hours like 1, 1.5, 1.5H or 2 hrs.");
+        return;
+      }
 
-  submitData(payload, "permission");
-  return;
-}
+      submitData(payload, "permission");
+      return;
+    }
   };
 
   const handleLunchSubmit = async (e) => {
@@ -1229,17 +1229,17 @@ const Interface = () => {
   };
   // --- NEW: Dynamic Leave Options Logic ---
   const isJunior = leaveBalances?.role === "junior";
-    const inNotice = !!leaveBalances?.inNoticePeriod;   // ✅ ikkada
+  const inNotice = !!leaveBalances?.inNoticePeriod;   // ✅ ikkada
 
 
-    const canSelectSick = !inNotice && (isJunior
+  const canSelectSick = !inNotice && (isJunior
     ? leaveBalances?.casualLeaves > 0
     : leaveBalances?.sickLeaves > 0);
 
   const canSelectCasual = !inNotice && leaveBalances?.casualLeaves > 0;
 
   // Base privilege check: must be senior and have balance > 0
-  let baseCanSelectPrivilege = !inNotice && !isJunior && leaveBalances?.privilegeLeaves > 0;  let canSelectPrivilege = baseCanSelectPrivilege;
+  let baseCanSelectPrivilege = !inNotice && !isJunior && leaveBalances?.privilegeLeaves > 0; let canSelectPrivilege = baseCanSelectPrivilege;
   let plErrorMessage = inNotice ? "(Notice period)" : "(0 Balance)";
   // ✅ STRICT MONTH CHECK: If they have PL, verify it was earned IN OR BEFORE the selected month
   if (
@@ -1504,6 +1504,8 @@ const Interface = () => {
                     readOnly
                   />
                 </div>
+
+
                 <div className="form-group mb-2">
                   <label>Day</label>
                   <input
@@ -1724,7 +1726,7 @@ const Interface = () => {
                     }
                   />
                 </div>
-                               <div className="form-group mb-3">
+                <div className="form-group mb-3">
                   <label
                     htmlFor="dailyLeaveType"
                     style={permissionMissing ? { color: "#dc2626" } : {}}
@@ -1759,7 +1761,7 @@ const Interface = () => {
                     <option value="WFH">WFH</option>
                     <option value="Casual Type">Casual Type</option>
                   </select>
-                                   {permissionMissing && (
+                  {permissionMissing && (
                     <small className="text-danger error-text">
                       Please select a permission type (out time is before 6:00 PM).
                     </small>
@@ -1787,7 +1789,7 @@ const Interface = () => {
                   </div>
                 )}
                 <div className="mt-auto">
-                                   <button
+                  <button
                     className="btn btn-primary btn-block"
                     type="submit"
                     disabled={
@@ -1991,21 +1993,21 @@ const Interface = () => {
                           </span>
                         </div>
                       </div>
-{leaveBalances?.inNoticePeriod && (
-  <div
-    className="mb-2 px-2 py-2 border rounded"
-    style={{
-      backgroundColor: "#f8d7da",
-      borderColor: "#f5c2c7",
-      color: "#842029",
-      fontSize: "0.85rem",
-    }}
-  >
-   <strong>You are in notice period</strong> (since{" "}
-{new Date(leaveBalances.noticePeriodStartDate).toLocaleDateString("en-GB")}).
-Leave balances cannot be used. Any leave you take will be treated as LOP.
-  </div>
-)}
+                      {leaveBalances?.inNoticePeriod && (
+                        <div
+                          className="mb-2 px-2 py-2 border rounded"
+                          style={{
+                            backgroundColor: "#f8d7da",
+                            borderColor: "#f5c2c7",
+                            color: "#842029",
+                            fontSize: "0.85rem",
+                          }}
+                        >
+                          <strong>You are in notice period</strong> (since{" "}
+                          {new Date(leaveBalances.noticePeriodStartDate).toLocaleDateString("en-GB")}).
+                          Leave balances cannot be used. Any leave you take will be treated as LOP.
+                        </div>
+                      )}
 
                       {/* {leaveBalances?.role === "senior" &&
                           leaveBalances?.nextPrivilegeLeave && (
@@ -2146,7 +2148,7 @@ Leave balances cannot be used. Any leave you take will be treated as LOP.
                               color: !canSelectSick ? "#a0a0a0" : "inherit",
                             }}
                           >
-Sick Leave {!canSelectSick && (inNotice ? "(Notice period)" : "(0 Balance)")}                          </option>
+                            Sick Leave {!canSelectSick && (inNotice ? "(Notice period)" : "(0 Balance)")}                          </option>
                           <option
                             value="Casual Leave"
                             disabled={!canSelectCasual}
@@ -2154,8 +2156,8 @@ Sick Leave {!canSelectSick && (inNotice ? "(Notice period)" : "(0 Balance)")}   
                               color: !canSelectCasual ? "#a0a0a0" : "inherit",
                             }}
                           >
-Casual Leave {!canSelectCasual && (inNotice ? "(Notice period)" : "(0 Balance)")}                       
-     </option>
+                            Casual Leave {!canSelectCasual && (inNotice ? "(Notice period)" : "(0 Balance)")}
+                          </option>
 
                           {/* ✅ Privilege Leave with dynamic date-based error message */}
                           <option
@@ -2242,7 +2244,7 @@ Casual Leave {!canSelectCasual && (inNotice ? "(Notice period)" : "(0 Balance)")
                                   color: !canSelectSick ? "#a0a0a0" : "inherit",
                                 }}
                               >
-Sick Leave {!canSelectSick && (inNotice ? "(Notice period)" : "(0 Balance)")}                              </option>
+                                Sick Leave {!canSelectSick && (inNotice ? "(Notice period)" : "(0 Balance)")}                              </option>
                               <option
                                 value="Casual Leave"
                                 disabled={!canSelectCasual}
@@ -2250,7 +2252,7 @@ Sick Leave {!canSelectSick && (inNotice ? "(Notice period)" : "(0 Balance)")}   
                                   color: !canSelectCasual ? "#a0a0a0" : "inherit",
                                 }}
                               >
-Casual Leave {!canSelectCasual && (inNotice ? "(Notice period)" : "(0 Balance)")}                              </option>
+                                Casual Leave {!canSelectCasual && (inNotice ? "(Notice period)" : "(0 Balance)")}                              </option>
                               <option
                                 value="Privilege Leave"
                                 disabled={!canSelectPrivilege}
