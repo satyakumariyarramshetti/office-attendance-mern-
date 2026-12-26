@@ -89,6 +89,8 @@ const AttendanceSheet = () => {
     useState(false);
   const [editingRecordKey, setEditingRecordKey] = useState(null);
   const [editingTimes, setEditingTimes] = useState({});
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [addForm, setAddForm] = useState({ id: "", date: "" });
   const [savingRecordKey, setSavingRecordKey] = useState(null);
   const [historyStatus, setHistoryStatus] = useState("loading"); // loading | done | failed
   const [visibleCount, setVisibleCount] = useState(50);  // --- Auth Check ---
@@ -230,17 +232,43 @@ const AttendanceSheet = () => {
   const getRecordKey = (record) => `${record.id}_${record.date}`;
 
   const handleEditTimes = (record) => {
+    setEditingRecord(record);
     setEditingRecordKey(getRecordKey(record));
     setEditingTimes({
       inTime: isMissingTime(record.inTime) ? "" : record.inTime,
       lunchOut: isMissingTime(record.lunchOut) ? "" : record.lunchOut,
       lunchIn: isMissingTime(record.lunchIn) ? "" : record.lunchIn,
       outTime: isMissingTime(record.outTime) ? "" : record.outTime,
-            delayReason: record.delayReason || "",
+      delayReason: record.delayReason || "",
       dailyLeaveType: record.dailyLeaveType || "",
       siteComments: record.siteComments || "",
 
     });
+  };
+
+
+  const handleAddEntry = (e) => {
+    e.preventDefault();
+    const { id, date } = addForm;
+    if (date > new Date().toLocaleDateString("en-CA")) {
+      alert("Future date ki entry ivvalemu.");
+      return;
+    }
+    const existing = records.find((r) => getRecordKey(r) === `${id}_${date}`);
+    if (
+      (existing?.leaveType || existing?.holidayName) &&
+      !window.confirm("Ee date lo leave/holiday undi. Continue cheyyala?")
+    ) {
+      return;
+    }
+    handleEditTimes(
+      existing || {
+        id,
+        date,
+        name: employeeOptions.find((x) => x.id === id)?.name,
+        day: new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { weekday: "long" }),
+      },
+    );
   };
 
   const handleSaveTimes = async (record) => {
@@ -254,7 +282,7 @@ const AttendanceSheet = () => {
         name: record.name,
         day: record.day,
         ...editingTimes,
-                delayReason:
+        delayReason:
           editingTimes.inTime > "09:15"
             ? editingTimes.delayReason || "Late Mark"
             : "",
@@ -1459,6 +1487,29 @@ const AttendanceSheet = () => {
         </button>
       </div>
 
+      <form onSubmit={handleAddEntry} className="d-flex flex-wrap mb-3" style={{ gap: 8 }}>
+        <select
+          className="form-control" style={{ maxWidth: 260 }} required
+          value={addForm.id}
+          onChange={(e) => setAddForm({ ...addForm, id: e.target.value })}
+        >
+          <option value="">Select Employee</option>
+          {employeeOptions.filter((x) => x.active).map((x) => (
+            <option key={x.id} value={x.id}>{x.id} - {x.name}</option>
+          ))}
+        </select>
+        <input
+          type="date" className="form-control" style={{ maxWidth: 180 }} required
+          max={new Date().toLocaleDateString("en-CA")}
+          value={addForm.date}
+          onChange={(e) => setAddForm({ ...addForm, date: e.target.value })}
+        />
+        <button className="btn btn-primary" disabled={historyStatus !== "done"}>
+          + Add Entry
+        </button>
+      </form>
+
+
       {/* --- HOLIDAY MODAL --- */}
       {showModal && (
         <div className="modal-overlay">
@@ -2216,24 +2267,20 @@ const AttendanceSheet = () => {
 
 
       )}
-      {editingRecordKey &&
-        filteredRecords
-          .filter((r) => getRecordKey(r) === editingRecordKey)
-          .slice(0, 1)
-          .map((record) => (
-            <EditTimeCards
-              key={editingRecordKey}
-              record={record}
-              times={editingTimes}
-              setTimes={setEditingTimes}
-              saving={savingRecordKey === editingRecordKey}
-              onSave={handleSaveTimes}
-              onClose={() => {
-                setEditingRecordKey(null);
-                setEditingTimes({});
-              }}
-            />
-          ))}
+     {editingRecordKey && editingRecord && (
+  <EditTimeCards
+    key={editingRecordKey}
+    record={editingRecord}
+    times={editingTimes}
+    setTimes={setEditingTimes}
+    saving={savingRecordKey === editingRecordKey}
+    onSave={handleSaveTimes}
+    onClose={() => {
+      setEditingRecordKey(null);
+      setEditingTimes({});
+    }}
+  />
+)}
 
     </div>
   );

@@ -63,7 +63,7 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
 
     // Determine deduction amount for half-day leaves
     if (leaveType === "First Half Leave" || leaveType === "Second Half Leave") {
-        leaveToDeduct = 0.5;
+      leaveToDeduct = 0.5;
     }
 
     // Leave types that SHOULD NOT deduct anything from core balances
@@ -90,7 +90,7 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
 
 
 
-    
+
 
     /* -------------------------------------------------------------
        HALF DAY LEAVES (First / Second Half)
@@ -126,11 +126,11 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
           deductedFrom = 'Privilege Leave';
           message = `Your Sick Leave balance is insufficient. ${leaveToDeduct} day has been deducted from your Privilege Leave balance.`;
         } else {
-  applyLOP(b, leaveToDeduct);
-  isLOP = true;
-  deductedFrom = 'LOP Leave';
-  message =` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
-}
+          applyLOP(b, leaveToDeduct);
+          isLOP = true;
+          deductedFrom = 'LOP Leave';
+          message = ` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
+        }
       } else if (halfDayReason === "Casual Leave") {
         if (b.casualLeaves >= leaveToDeduct) {
           b.casualLeaves -= leaveToDeduct;
@@ -140,12 +140,12 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
           b.privilegeLeaves -= leaveToDeduct;
           deductedFrom = 'Privilege Leave';
           message = `Your Casual Leave balance is insufficient. ${leaveToDeduct} day has been deducted from your Privilege Leave balance.`;
-        }  else {
-  applyLOP(b, leaveToDeduct);
-  isLOP = true;
-  deductedFrom = 'LOP Leave';
-  message =` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
-}
+        } else {
+          applyLOP(b, leaveToDeduct);
+          isLOP = true;
+          deductedFrom = 'LOP Leave';
+          message = ` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
+        }
       } else if (halfDayReason === "Privilege Leave") {
         if (b.privilegeLeaves >= leaveToDeduct) {
           b.privilegeLeaves -= leaveToDeduct;
@@ -156,11 +156,11 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
           deductedFrom = 'Casual Leave';
           message = `Your Privilege Leave balance is insufficient. ${leaveToDeduct} day has been deducted from your Casual Leave balance.`;
         } else {
-  applyLOP(b, leaveToDeduct);
-  isLOP = true;
-  deductedFrom = 'LOP Leave';
-  message =` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
-}
+          applyLOP(b, leaveToDeduct);
+          isLOP = true;
+          deductedFrom = 'LOP Leave';
+          message = ` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
+        }
       }
 
       await b.save();
@@ -193,20 +193,20 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
         b.privilegeLeaves -= leaveToDeduct;
         deductedFrom = 'Privilege Leave';
         message = `Your Casual Leave balance is insufficient. ${leaveToDeduct} day has been deducted from your Privilege Leave balance.`;
-      }  else {
-  applyLOP(b, leaveToDeduct);
-  isLOP = true;
-  deductedFrom = 'LOP Leave';
-  message =` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
-}
+      } else {
+        applyLOP(b, leaveToDeduct);
+        isLOP = true;
+        deductedFrom = 'LOP Leave';
+        message = ` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
+      }
     }
 
     else if (leaveType === "LOP Leave") {
-    b.lopLeaves = (b.lopLeaves || 0) - 1;   // 🔥 minus instead of plus
-    isLOP = true;
-    deductedFrom = 'LOP Leave';
-    message = `1 day recorded as Loss of Pay (LOP).`;
-}
+      b.lopLeaves = (b.lopLeaves || 0) - 1;   // 🔥 minus instead of plus
+      isLOP = true;
+      deductedFrom = 'LOP Leave';
+      message = `1 day recorded as Loss of Pay (LOP).`;
+    }
 
     // --------- PRIVILEGE LEAVE LOGIC --------- //
     else if (leaveType === "Privilege Leave") {
@@ -218,12 +218,12 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
         b.casualLeaves -= leaveToDeduct;
         deductedFrom = 'Casual Leave';
         message = `Your Privilege Leave balance is insufficient. ${leaveToDeduct} day has been deducted from your Casual Leave balance.`;
-      }  else {
-  applyLOP(b, leaveToDeduct);
-  isLOP = true;
-  deductedFrom = 'LOP Leave';
-  message =` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
-}
+      } else {
+        applyLOP(b, leaveToDeduct);
+        isLOP = true;
+        deductedFrom = 'LOP Leave';
+        message = ` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
+      }
     }
 
     // --------- SICK LEAVE LOGIC --------- //
@@ -240,12 +240,12 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
         b.privilegeLeaves -= leaveToDeduct;
         deductedFrom = 'Privilege Leave';
         message = `Your Sick Leave balance is insufficient. ${leaveToDeduct} day has been deducted from your Privilege Leave balance.`;
-      }  else {
-  applyLOP(b, leaveToDeduct);
-  isLOP = true;
-  deductedFrom = 'LOP Leave';
-  message =` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
-}
+      } else {
+        applyLOP(b, leaveToDeduct);
+        isLOP = true;
+        deductedFrom = 'LOP Leave';
+        message = ` You have insufficient Sick, Casual, and Privilege Leaves. ${leaveToDeduct} day treated as Loss of Pay (LOP).`;
+      }
     }
 
     await b.save();
@@ -275,43 +275,43 @@ async function updateLeaveBalance(employeeId, leaveType, options = {}) {
 ------------------------------------------------------------------ */
 router.post('/save', async (req, res) => {
   let {
-  id, date, inTime, lunchOut, lunchIn, outTime, day,
-  permissionType, hours, dailyLeaveType,siteComments, leaveType, location,
-  inTimeMethod,
-  systemInTime,
-  systemOutTime,
+    id, date, inTime, lunchOut, lunchIn, outTime, day,
+    permissionType, hours, dailyLeaveType, siteComments, leaveType, location,
+    inTimeMethod,
+    systemInTime,
+    systemOutTime,
     delayReason,
-  halfDayReason,
-  submittedBy
-} = req.body;
+    halfDayReason,
+    submittedBy
+  } = req.body;
 
-// "1", "1.5", "1.5H", "2 hrs" anni allow cheyyali
-hours = (hours !== undefined && hours !== null && String(hours).trim() !== '')
-  ? String(hours).trim()
-  : null;
+  // "1", "1.5", "1.5H", "2 hrs" anni allow cheyyali
+  hours = (hours !== undefined && hours !== null && String(hours).trim() !== '')
+    ? String(hours).trim()
+    : null;
 
-// Backend validation: number tho start avvali (1, 1.5, 1.5H, 2 hrs)
-if (hours && !/^\d+(\.\d+)?\s*(h|hr|hrs|hour|hours)?$/i.test(hours)) {
-  return res.status(400).json({ error: 'Invalid hours format. Use like 1, 1.5, 1.5H or 2 hrs.' });
-}
+  // Backend validation: number tho start avvali (1, 1.5, 1.5H, 2 hrs)
+  if (hours && !/^\d+(\.\d+)?\s*(h|hr|hrs|hour|hours)?$/i.test(hours)) {
+    return res.status(400).json({ error: 'Invalid hours format. Use like 1, 1.5, 1.5H or 2 hrs.' });
+  }
 
-// (Optional) Clean number ga save cheyyali ante, ee 2 lines kuda add cheyandi.
-// "1.5H" -> "1.5" ga save avthundi. Original text kavali ante ee 2 lines vaddu.
-if (hours) {
-  const parsedHours = parseFloat(hours);
-  hours = Number.isFinite(parsedHours) ? String(parsedHours) : null;
-}
+  // (Optional) Clean number ga save cheyyali ante, ee 2 lines kuda add cheyandi.
+  // "1.5H" -> "1.5" ga save avthundi. Original text kavali ante ee 2 lines vaddu.
+  if (hours) {
+    const parsedHours = parseFloat(hours);
+    hours = Number.isFinite(parsedHours) ? String(parsedHours) : null;
+  }
 
-if (!id || !date) {
-  return res.status(400).json({ error: 'ID and Date are required' });
-}
+  if (!id || !date) {
+    return res.status(400).json({ error: 'ID and Date are required' });
+  }
 
   // --- LATE MARK VALIDATION BLOCK --- (keep as is)
   if (inTime && inTime > '09:15') {
     if (!delayReason) {
       return res.status(400).json({ error: 'Delay reason must be provided for late in-time.' });
     }
-    const allowedReasons = ['Late Mark', 'Permission', 'Project Requirement', 'TOM', 'Late Flexi', 'First 50% Leave', 'Deputation','OT Reason','Office Work'];
+    const allowedReasons = ['Late Mark', 'Permission', 'Project Requirement', 'TOM', 'Late Flexi', 'First 50% Leave', 'Deputation', 'OT Reason', 'Office Work'];
     if (!allowedReasons.includes(delayReason)) {
       return res.status(400).json({ error: 'Invalid delay reason for late mark.' });
     }
@@ -325,22 +325,22 @@ if (!id || !date) {
 
   try {
     const isLeaveCard = !!leaveType;
-const isOutTimeCard =
-  typeof outTime !== 'undefined' &&
-  typeof dailyLeaveType !== 'undefined' &&
-  !leaveType;
-  const isPermissionCard =
-  permissionType !== undefined &&
-  permissionType !== '' &&
-  hours !== undefined &&
-  hours !== null &&
-  hours !== '' &&
-  !leaveType;
-      const isDailyOnly = !!dailyLeaveType && !leaveType && !permissionType && !outTime; // New logic for only daily status
+    const isOutTimeCard =
+      typeof outTime !== 'undefined' &&
+      typeof dailyLeaveType !== 'undefined' &&
+      !leaveType;
+    const isPermissionCard =
+      permissionType !== undefined &&
+      permissionType !== '' &&
+      hours !== undefined &&
+      hours !== null &&
+      hours !== '' &&
+      !leaveType;
+    const isDailyOnly = !!dailyLeaveType && !leaveType && !permissionType && !outTime; // New logic for only daily status
 
 
     let finalDailyLeaveType = isOutTimeCard ? dailyLeaveType : (typeof dailyLeaveType !== 'undefined' ? dailyLeaveType : undefined);
-        // ✅ Notice period: LOP / working types matrame allow
+    // ✅ Notice period: LOP / working types matrame allow
     if (isLeaveCard) {
       const noticeStaff = await Staff.findOne({ id: String(id).trim() }).select('noticePeriodStartDate');
       const isAllowedType =
@@ -368,18 +368,18 @@ const isOutTimeCard =
 
     let attendance = await Attendance.findOne({ id: String(id).trim(), date });
 
-   if (attendance) {
+    if (attendance) {
       // ---- UPDATE EXISTING RECORD ----
       let leaveUpdateResult = null; // Will store the detailed result from updateLeaveBalance
 
       if (isLeaveCard && !attendance.leaveType) { // Only update balance if a leaveType is being submitted AND it wasn't already a leave
-          leaveUpdateResult = await updateLeaveBalance(id, leaveType, { halfDayReason });
-          if (!leaveUpdateResult.success) {
-              return res.status(400).json({ error: leaveUpdateResult.message });
-          }
-          attendance.isLOP = leaveUpdateResult.isLOP;
-          attendance.leaveType = leaveType;
-          attendance.halfDayReason = halfDayReason || null; // Update halfDayReason on attendance record
+        leaveUpdateResult = await updateLeaveBalance(id, leaveType, { halfDayReason });
+        if (!leaveUpdateResult.success) {
+          return res.status(400).json({ error: leaveUpdateResult.message });
+        }
+        attendance.isLOP = leaveUpdateResult.isLOP;
+        attendance.leaveType = leaveType;
+        attendance.halfDayReason = halfDayReason || null; // Update halfDayReason on attendance record
       }
       // Update other fields as before
       if (typeof inTime !== 'undefined') attendance.inTime = inTime;
@@ -394,7 +394,7 @@ const isOutTimeCard =
       if (typeof delayReason !== 'undefined') {
         attendance.delayReason = delayReason || null;
       }
-                 // In-time submit chesina login user
+      // In-time submit chesina login user
       if (submittedBy && inTime && !attendance.inTimeBy) {
         attendance.inTimeBy = submittedBy;
       }
@@ -405,24 +405,24 @@ const isOutTimeCard =
 
       // Ensure halfDayReason is also updated if present, even if not a new leave submission
       if (typeof halfDayReason !== 'undefined' && isLeaveCard) { // only if it's a leave card submission
-          attendance.halfDayReason = halfDayReason || null;
+        attendance.halfDayReason = halfDayReason || null;
       }
 
 
       if (isOutTimeCard) {
-          attendance.dailyLeaveType = dailyLeaveType || null;
-          // attendance.permissionType = null; // Clear if it was an out-time with dailyLeaveType
-          // attendance.hours = null;
+        attendance.dailyLeaveType = dailyLeaveType || null;
+        // attendance.permissionType = null; // Clear if it was an out-time with dailyLeaveType
+        // attendance.hours = null;
       } else if (isPermissionCard) {
-          attendance.permissionType = permissionType || null;
-          attendance.hours = hours;
-          // attendance.dailyLeaveType = null; // Clear if it was a permission card
+        attendance.permissionType = permissionType || null;
+        attendance.hours = hours;
+        // attendance.dailyLeaveType = null; // Clear if it was a permission card
       } else if (isDailyOnly) {
-          attendance.dailyLeaveType = dailyLeaveType || null;
-          attendance.permissionType = null;
-          attendance.hours = null;
+        attendance.dailyLeaveType = dailyLeaveType || null;
+        attendance.permissionType = null;
+        attendance.hours = null;
       } else if (typeof finalDailyLeaveType !== 'undefined' && !isLeaveCard) { // For other cases where dailyLeaveType might be sent
-          attendance.dailyLeaveType = finalDailyLeaveType;
+        attendance.dailyLeaveType = finalDailyLeaveType;
       }
 
 
@@ -430,20 +430,20 @@ const isOutTimeCard =
 
       // Return the detailed message and balances for leave submissions
       if (isLeaveCard && leaveUpdateResult) {
-          return res.json({
-              message: leaveUpdateResult.message,
-              isLOP: leaveUpdateResult.isLOP,
-              balances: leaveUpdateResult.balances,
-              deductedFrom: leaveUpdateResult.deductedFrom
-          });
+        return res.json({
+          message: leaveUpdateResult.message,
+          isLOP: leaveUpdateResult.isLOP,
+          balances: leaveUpdateResult.balances,
+          deductedFrom: leaveUpdateResult.deductedFrom
+        });
       }
 
       // Fallback for other card types
       const message =
         isOutTimeCard ? 'Out-time recorded. Reason stored as Daily Leave Type.' :
-        isPermissionCard ? 'Permission recorded successfully.' :
-        isDailyOnly ? 'Daily status recorded successfully.' :
-        'Attendance record updated successfully.';
+          isPermissionCard ? 'Permission recorded successfully.' :
+            isDailyOnly ? 'Daily status recorded successfully.' :
+              'Attendance record updated successfully.';
 
       return res.json({
         message,
@@ -458,27 +458,27 @@ const isOutTimeCard =
       let currentBalances = null;
 
       if (isLeaveCard) {
-          leaveUpdateResult = await updateLeaveBalance(id, leaveType, { halfDayReason });
-          if (!leaveUpdateResult.success) {
-              return res.status(400).json({ error: leaveUpdateResult.message });
-          }
-          staffName = await Staff.findOne({ id: String(id).trim() }).then(s => s ? s.name : 'Unknown Staff'); // Fetch name if not in balance result
-          message = leaveUpdateResult.message;
-          isLOP = leaveUpdateResult.isLOP;
-          currentBalances = leaveUpdateResult.balances; // Get balances for new record response
+        leaveUpdateResult = await updateLeaveBalance(id, leaveType, { halfDayReason });
+        if (!leaveUpdateResult.success) {
+          return res.status(400).json({ error: leaveUpdateResult.message });
+        }
+        staffName = await Staff.findOne({ id: String(id).trim() }).then(s => s ? s.name : 'Unknown Staff'); // Fetch name if not in balance result
+        message = leaveUpdateResult.message;
+        isLOP = leaveUpdateResult.isLOP;
+        currentBalances = leaveUpdateResult.balances; // Get balances for new record response
       } else {
-          const staff = await Staff.findOne({ id: String(id).trim() });
-          if (!staff) return res.status(400).json({ error: 'Invalid staff ID' });
-          staffName = staff.name;
-          if (isOutTimeCard) {
-              message = 'Out-time recorded. Reason stored as Daily Leave Type.';
-          } else if (isPermissionCard) {
-              message = 'Permission recorded successfully.';
-          } else if (isDailyOnly) {
-              message = 'Daily status recorded successfully.';
-          } else {
-              message = 'Attendance created successfully';
-          }
+        const staff = await Staff.findOne({ id: String(id).trim() });
+        if (!staff) return res.status(400).json({ error: 'Invalid staff ID' });
+        staffName = staff.name;
+        if (isOutTimeCard) {
+          message = 'Out-time recorded. Reason stored as Daily Leave Type.';
+        } else if (isPermissionCard) {
+          message = 'Permission recorded successfully.';
+        } else if (isDailyOnly) {
+          message = 'Daily status recorded successfully.';
+        } else {
+          message = 'Attendance created successfully';
+        }
       }
 
       const address = await getAddressFromCoordinates(location);
@@ -500,26 +500,26 @@ const isOutTimeCard =
         dailyLeaveType: isOutTimeCard
           ? (dailyLeaveType || null) // Use dailyLeaveType for outTimeCard
           : (isDailyOnly ? (dailyLeaveType || null) : null), // Use dailyLeaveType if only daily status
-         siteComments: siteComments || null, 
+        siteComments: siteComments || null,
         leaveType: isLeaveCard ? leaveType : null,
         halfDayReason: isLeaveCard ? (halfDayReason || null) : null,
         location: address,
-               delayReason: delayReason || null,
+        delayReason: delayReason || null,
         inTimeBy: inTime ? (submittedBy || null) : null,
         outTimeBy: outTime ? (submittedBy || null) : null,
-                isLOP
+        isLOP
       });
 
       await newAttendance.save();
 
       // Return the detailed message and balances for leave submissions
       if (isLeaveCard && leaveUpdateResult) {
-          return res.json({
-              message: leaveUpdateResult.message,
-              isLOP: leaveUpdateResult.isLOP,
-              balances: currentBalances, // Use currentBalances here
-              deductedFrom: leaveUpdateResult.deductedFrom
-          });
+        return res.json({
+          message: leaveUpdateResult.message,
+          isLOP: leaveUpdateResult.isLOP,
+          balances: currentBalances, // Use currentBalances here
+          deductedFrom: leaveUpdateResult.deductedFrom
+        });
       }
 
       return res.json({ message, isLOP });
@@ -574,7 +574,12 @@ router.patch('/time', async (req, res) => {
     }
   }
 
-    const extra = {};
+    const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  if (date > todayIST) {
+    return res.status(400).json({ error: 'Future date entry is not allowed' });
+  }
+
+  const extra = {};
   for (const field of ['delayReason', 'dailyLeaveType', 'siteComments']) {
     if (typeof req.body[field] === 'string') {
       extra[field] = req.body[field] || null;
@@ -591,7 +596,7 @@ router.patch('/time', async (req, res) => {
     const updatedAttendance = await Attendance.findOneAndUpdate(
       { id: String(id).trim(), date },
       {
-               $set: {
+        $set: {
           ...Object.fromEntries(
             Object.entries(timeFields).map(([field, value]) => [field, value || null]),
           ),
@@ -616,36 +621,36 @@ router.patch('/time', async (req, res) => {
 router.get('/all', async (req, res) => {
   try {
     // Optional ?from=YYYY-MM-DD : aa date nunchi matrame records (fast first load)
-   const { from, to } = req.query;
-const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
-const hasFrom = isDate(from);
-const hasTo = isDate(to);
-// Leave Records page kosam: leave unna records matrame (fast)
-if (req.query.leavesOnly === '1') {
-  const leaveFilter = { leaveType: { $nin: [null, ''] } };
-  if (hasFrom || hasTo) {
-    leaveFilter.date = {};
-    if (hasFrom) leaveFilter.date.$gte = from;
-    if (hasTo) leaveFilter.date.$lte = to;
-  }
+    const { from, to } = req.query;
+    const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const hasFrom = isDate(from);
+    const hasTo = isDate(to);
+    // Leave Records page kosam: leave unna records matrame (fast)
+    if (req.query.leavesOnly === '1') {
+      const leaveFilter = { leaveType: { $nin: [null, ''] } };
+      if (hasFrom || hasTo) {
+        leaveFilter.date = {};
+        if (hasFrom) leaveFilter.date.$gte = from;
+        if (hasTo) leaveFilter.date.$lte = to;
+      }
 
-  const leaveRecords = await Attendance.find(leaveFilter)
-    .select('id name date day leaveType halfDayReason isLOP')
-    .sort({ date: -1 })
-    .lean();
+      const leaveRecords = await Attendance.find(leaveFilter)
+        .select('id name date day leaveType halfDayReason isLOP')
+        .sort({ date: -1 })
+        .lean();
 
-  return res.json(leaveRecords);
-}
+      return res.json(leaveRecords);
+    }
 
     const allStaff = await Staff.find({ status: { $ne: "Inactive employee" } });
-   const filter = {};
-if (hasFrom || hasTo) {
-  filter.date = {};
-  if (hasFrom) filter.date.$gte = from;
-  if (hasTo) filter.date.$lte = to;
-}
-let records = await Attendance.find(filter).sort({ date: -1 }).lean();
-    const Holiday = require('../models/Holiday'); 
+    const filter = {};
+    if (hasFrom || hasTo) {
+      filter.date = {};
+      if (hasFrom) filter.date.$gte = from;
+      if (hasTo) filter.date.$lte = to;
+    }
+    let records = await Attendance.find(filter).sort({ date: -1 }).lean();
+    const Holiday = require('../models/Holiday');
     const festivalHolidays = await Holiday.find();
 
     let recordMap = new Map();
@@ -657,18 +662,18 @@ let records = await Attendance.find(filter).sort({ date: -1 }).lean();
     let finalList = [...records];
 
     // --- కేవలం ఈరోజు వరకు మాత్రమే రేంజ్ సెట్ చేయడం ---
-const startDate = hasFrom ? new Date(`${from}T00:00:00`) : new Date(2024, 0, 1);
-let endDate = new Date(); // default: today
-if (hasTo) {
-  const toDate = new Date(`${to}T00:00:00`);
-  if (toDate < endDate) endDate = toDate; // future dates ki holiday rows generate cheyyam
-}
+    const startDate = hasFrom ? new Date(`${from}T00:00:00`) : new Date(2024, 0, 1);
+    let endDate = new Date(); // default: today
+    if (hasTo) {
+      const toDate = new Date(`${to}T00:00:00`);
+      if (toDate < endDate) endDate = toDate; // future dates ki holiday rows generate cheyyam
+    }
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
       const yyyy = d.getFullYear();
       const mm = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       const dateStr = `${yyyy}-${mm}-${dd}`;
-      
+
       const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
 
       let holidayName = isFixedHoliday(dateStr);
@@ -723,7 +728,7 @@ router.get('/today', async (req, res) => {
     const festMatch = festivalHolidays.find(h => h.date === todayDate);
     const fixedName = isFixedHoliday(todayDate);
     const d = new Date(todayDate);
-    
+
     let currentHoliday = fixedName || (festMatch ? festMatch.name : null);
     if (!currentHoliday && isSunday(d)) currentHoliday = "SUNDAY";
     if (!currentHoliday && isSecondSaturday(d)) currentHoliday = "2nd SATURDAY";
@@ -768,7 +773,7 @@ router.post('/getByIdDate', async (req, res) => {
       return res.status(404).json({ message: 'No attendance record found for this ID and date.' });
     }
     res.status(200).json(attendance);
-  } catch (error)  {
+  } catch (error) {
     console.error("Error in /getByIdDate route:", error);
     res.status(500).json({ error: 'Internal server error' });
   }
@@ -819,11 +824,11 @@ router.post('/my-attendance', async (req, res) => {
   try {
     const staff = await Staff.findOne({ identification: identification.trim() });
     if (!staff || staff.status === "Inactive employee") return res.status(403).json({ error: 'Access Denied' });
-    
+
     const employeeId = staff.id;
     const attendance = await Attendance.find({ id: employeeId });
     const festivalHolidays = await Holiday.find();
-    
+
     const recordedDates = new Set(attendance.map(a => a.date));
     const generatedRecords = [];
     const today = new Date();
@@ -836,7 +841,7 @@ router.post('/my-attendance', async (req, res) => {
       const mm = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       const dateStr = `${yyyy}-${mm}-${dd}`;
-      
+
       if (recordedDates.has(dateStr)) continue;
 
       // డే కనుక్కోవడం
@@ -845,7 +850,7 @@ router.post('/my-attendance', async (req, res) => {
       let hName = isFixedHoliday(dateStr);
       if (!hName && isSunday(d)) hName = "SUNDAY";
       if (!hName && isSecondSaturday(d)) hName = "2nd SATURDAY";
-      
+
       const fest = festivalHolidays.find(fh => fh.date === dateStr);
       if (fest) hName = fest.name;
 
@@ -917,76 +922,76 @@ async function getWorkingDaysStats(employeeId, startDate, noticeStartDate = null
 
 async function ensurePrivilegeLeaveAccrualForEmployee(employeeId) {
   console.log(`🔄 Processing PL for senior: ${employeeId}`);
-  
- // 1. AUTO-CREATE Staff if missing (FIXED with dummy email)
+
+  // 1. AUTO-CREATE Staff if missing (FIXED with dummy email)
   let staff = await Staff.findOne({ id: employeeId });
   if (!staff) {
     const lb = await LeaveBalance.findOne({ employeeId });
     if (lb) {
       staff = await Staff.create({
-        id: employeeId, 
-        name: lb.name, 
+        id: employeeId,
+        name: lb.name,
         role: lb.role,
         email: `${employeeId.toLowerCase()}@company.com`, // FIX: Adding dummy email
-        department: "General", 
+        department: "General",
         designation: "Staff"
       });
       console.log(`✅ Auto-created Staff for: ${employeeId}`);
     }
   }
-  
+
   const lb = await LeaveBalance.findOne({ employeeId });
   // Check for role AND the new seniorPromotionDate
   if (!lb || lb.role !== 'senior' || !lb.seniorPromotionDate) {
     console.log(`❌ Not a senior with a promotion date: ${employeeId}`);
     return null;
   }
-  
+
   if (lb.plCreditedFromWorkingDays == null) {
     lb.plCreditedFromWorkingDays = 0;
     await lb.save();
   }
-  
+
   // Use seniorPromotionDate as the start date
   const startDate = lb.seniorPromotionDate.toISOString().split('T')[0];
   const noticeStart = staff && staff.noticePeriodStartDate ? staff.noticePeriodStartDate : null;   // ✅ NEW
-  const { totalWorkingDays, earnedPrivilegeLeaves } = await getWorkingDaysStats(employeeId, startDate, noticeStart);  
+  const { totalWorkingDays, earnedPrivilegeLeaves } = await getWorkingDaysStats(employeeId, startDate, noticeStart);
   const alreadyCredited = lb.plCreditedFromWorkingDays || 0;
   const toCredit = earnedPrivilegeLeaves - alreadyCredited;
-  
+
   let newlyCredited = 0;
- if (toCredit > 0) {
-  lb.privilegeLeaves += toCredit;
-  lb.plCreditedFromWorkingDays += toCredit;
+  if (toCredit > 0) {
+    lb.privilegeLeaves += toCredit;
+    lb.plCreditedFromWorkingDays += toCredit;
 
-  // 🔥 Add history record
-  lb.plCreditHistory.push({
-    creditedOn: new Date(),
-    daysCredited: toCredit
-  });
+    // 🔥 Add history record
+    lb.plCreditHistory.push({
+      creditedOn: new Date(),
+      daysCredited: toCredit
+    });
 
-  await lb.save();
-  newlyCredited = toCredit;
+    await lb.save();
+    newlyCredited = toCredit;
     console.log(`💰 Credited ${toCredit} PL to ${employeeId} starting from ${startDate}`);
   }
-  
- return {
-  employeeId,
-  name: lb.name,
-  role: lb.role,
-  totalWorkingDays,
-  earnedPrivilegeLeaves,
-  alreadyCredited: lb.plCreditedFromWorkingDays,
-  newlyCredited,
-  currentPrivilegeLeaves: lb.privilegeLeaves,
-  plCreditHistory: lb.plCreditHistory || []  
-};
-} 
+
+  return {
+    employeeId,
+    name: lb.name,
+    role: lb.role,
+    totalWorkingDays,
+    earnedPrivilegeLeaves,
+    alreadyCredited: lb.plCreditedFromWorkingDays,
+    newlyCredited,
+    currentPrivilegeLeaves: lb.privilegeLeaves,
+    plCreditHistory: lb.plCreditHistory || []
+  };
+}
 
 async function recalcPrivilegeLeaveForAllSeniors() {
   const seniors = await LeaveBalance.find({ role: 'senior' });
   console.log(`👥 Found ${seniors.length} seniors in LeaveBalance`);
-  
+
   const result = [];
   for (const s of seniors) {
     const r = await ensurePrivilegeLeaveAccrualForEmployee(s.employeeId);
@@ -1105,7 +1110,7 @@ router.get('/monthly-summary/:id', async (req, res) => {
 
       const leaveDays =
         rec.leaveType === "First Half Leave" ||
-        rec.leaveType === "Second Half Leave"
+          rec.leaveType === "Second Half Leave"
           ? 0.5
           : 1;
 

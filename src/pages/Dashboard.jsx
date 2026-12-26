@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
@@ -8,22 +8,27 @@ import AttendanceSheet from '../components/AttendanceSheet';
 // import Payslip from '../components/Payslip';
 import LeaveRecord from '../components/LeaveRecord';
 import LeaveBalance from '../components/LeaveBalance';
-// --- NEW: Import the MonthlyDetails component ---
-import MonthlyDetails from '../components/MonthlyDetails'; 
+import MonthlyDetails from '../components/MonthlyDetails';
 import './Dashboard.css';
-import UsersManagement from '../components/UsersManagement'; 
+import UsersManagement from '../components/UsersManagement';
 import Wishflow from '../components/Wishflow';
 
-
 const Dashboard = () => {
-  const [section, setSection] = useState('staff');
+  // Refresh chesina same page lo undadaniki
+  const [section, setSection] = useState(
+    () => sessionStorage.getItem('adminSection') || 'staff',
+  );
   const navigate = useNavigate();
+
+  useEffect(() => {
+    sessionStorage.setItem('adminSection', section);
+  }, [section]);
 
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
+    sessionStorage.removeItem('adminSection');
     navigate('/login');
   };
-
 
   return (
     <div className="dashboard-container">
@@ -37,10 +42,9 @@ const Dashboard = () => {
           {section === 'leaveRecord' && <LeaveRecord />}
           {section === 'leaveBalance' && <LeaveBalance />}
           {/* {section === 'payslip' && <Payslip/>} */}
-          {/* --- NEW: Add conditional rendering for the new section --- */}
-          {section === 'monthly' && <MonthlyDetails />} 
+          {section === 'monthly' && <MonthlyDetails />}
           {section === 'users' && <UsersManagement />}
-           {section === 'wishflow' && <Wishflow />}
+          {section === 'wishflow' && <Wishflow />}
         </div>
       </div>
     </div>
