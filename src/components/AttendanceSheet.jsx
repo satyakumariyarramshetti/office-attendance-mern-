@@ -251,13 +251,13 @@ const AttendanceSheet = () => {
     e.preventDefault();
     const { id, date } = addForm;
     if (date > new Date().toLocaleDateString("en-CA")) {
-      alert("Future date ki entry ivvalemu.");
+      alert("Entry cannot be made for a future date.");
       return;
     }
     const existing = records.find((r) => getRecordKey(r) === `${id}_${date}`);
     if (
       (existing?.leaveType || existing?.holidayName) &&
-      !window.confirm("Ee date lo leave/holiday undi. Continue cheyyala?")
+      !window.confirm("Leave/holiday exists on this date. Do you want to continue?")
     ) {
       return;
     }
