@@ -46,6 +46,11 @@ const minutesToHoursMinutes = (totalMinutes) => {
   const minutes = Math.round(totalMinutes % 60);
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 };
+
+// Holiday AND aa roju evaru punch cheyaledhu
+const isHolidayOff = (r) => !!r.holidayName && !r.inTime && !r.outTime;
+
+
 const ROWS_PER_IMAGE = 40;
 const AttendanceSheet = () => {
   const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
@@ -790,7 +795,7 @@ const AttendanceSheet = () => {
         record.lunchOut,
         record.lunchIn,
       );
-      const isHoliday = !!record.holidayName;
+      const isHoliday = isHolidayOff(record);
 
       return {
         ID: record.id,
@@ -1111,7 +1116,7 @@ const AttendanceSheet = () => {
 
     // Export the same fields and values displayed by the UI.
     const rows = sortedRecords.map((record) => {
-      const isHoliday = !!record.holidayName;
+     const isHoliday = isHolidayOff(record);
 
       const lunchHours = calculateTimeDifference(
         record.lunchOut,
@@ -1148,11 +1153,11 @@ const AttendanceSheet = () => {
         "Lunch Hours": isHoliday ? "—" : lunchHours,
         "Working Hours": isHoliday ? "—" : workingHours,
         "Gross Hours": isHoliday ? "—" : grossHours,
-        "Leave Type": isHoliday
+               "Leave Type": isHoliday
           ? `Holiday: ${record.holidayName}`
           : record.missingAttendance
             ? "Employee Missed Attendance"
-            : punchFilter !== "all" && !record.leaveType
+            : punchFilter !== "all" && !record.leaveType && !record.holidayName
               ? getAttendanceMissingLabel(record)
               : getLeaveOrHoliday(record),
 
@@ -1927,7 +1932,7 @@ const AttendanceSheet = () => {
                       record.lunchIn,
                     );
                     const grossH = computeGrossHours(lunchH, workH);
-                    const isHoliday = !!record.holidayName;
+                    const isHoliday = isHolidayOff(record);
                     const recordKey = getRecordKey(record);
                     const isEditing = false;
                     const isSaving = savingRecordKey === recordKey;
@@ -2076,15 +2081,15 @@ const AttendanceSheet = () => {
                         <td>{record.permissionType || "—"}</td>
                         <td>{record.hours || "—"}</td>
 
-                        <td className={isHoliday ? "holiday-text" : ""}>
-                          {isHoliday
-                            ? `Holiday: ${record.holidayName}`
-                            : record.missingAttendance
-                              ? "Employee Missed Attendance"
-                              : punchFilter !== "all" && !record.leaveType
-                                ? getAttendanceMissingLabel(record)
-                                : getLeaveOrHoliday(record)}
-                        </td>
+                       <td className={record.holidayName ? "holiday-text" : ""}>
+  {record.holidayName
+    ? `Holiday: ${record.holidayName}${isHoliday ? "" : " (Worked)"}`
+    : record.missingAttendance
+      ? "Employee Missed Attendance"
+      : punchFilter !== "all" && !record.leaveType
+        ? getAttendanceMissingLabel(record)
+        : getLeaveOrHoliday(record)}
+</td>
 
                         <td className="location-cell">{record.location || "N/A"}</td>                        <td>{record.inTimeBy || "—"}</td>
                         <td>{record.outTimeBy || "—"}</td>                      </tr>
@@ -2233,7 +2238,7 @@ const AttendanceSheet = () => {
                 </thead>
                 <tbody>
                   {chunk.rows.map((r, i) => {
-                    const isHoliday = !!r.holidayName;
+                    const isHoliday = isHolidayOff(r);
                     const cell = (v) => (isHoliday ? "—" : v || "—");
                     const td = {
                       padding: "6px 12px",

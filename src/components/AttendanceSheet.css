@@ -663,14 +663,17 @@ label {
 
 /* Comments */
 
-.comment-cell {
-  max-width: 200px;
+/* Comments */
 
-  white-space: nowrap;
+.admin-table td.comment-cell {
+  min-width: 260px;
+  max-width: 360px;
 
-  overflow: hidden;
+  white-space: normal;
+  word-break: break-word;
 
-  text-overflow: ellipsis;
+  text-align: left;
+  line-height: 1.4;
 }
 
 
